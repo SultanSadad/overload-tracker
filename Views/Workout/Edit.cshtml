@@ -1,0 +1,120 @@
+﻿@model WorkoutLog
+@{
+    ViewData["Title"] = "Edit Log";
+    var exercises = ViewBag.Exercises as List<Exercise> ?? new();
+}
+
+<div class="container mt-4" style="max-width: 600px;">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none text-muted" style="font-size: 0.9rem;">← Batal</a>
+        <h2 class="fw-bold text-dark mt-2">Edit Workout Entry</h2>
+    </div>
+
+    <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+        <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary">Tanggal Latihan</label>
+            <input type="date" name="date" class="form-control rounded-3" value="@Model.Date.ToString("yyyy-MM-dd")" required />
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold text-secondary">Variasi Latihan</label>
+            <select name="exerciseId" class="form-select rounded-3" required>
+                @foreach (var ex in exercises)
+                {
+                    <!option value="@ex.Id" @(ex.Id == Model.ExerciseId ? "selected" : "")>
+                        @ex.MuscleGroup?.Name.ToUpper() - @ex.Name
+                    </!option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary d-flex justify-content-between align-items-center">
+                <span>Detail Set Angkatan</span>
+                <button type="button" id="add-set-btn" class="btn btn-outline-primary btn-sm rounded-pill px-3">+ Tambah Set</button>
+            </label>
+
+            <div id="sets-container">
+                @for (int i = 0; i < Model.Sets.Count; i++)
+                {
+                    var set = Model.Sets.OrderBy(s => s.SetNumber).ToList()[i];
+                    <div class="row g-2 align-items-center set-row mb-2">
+                        <div class="col-2 text-center">
+                            <span class="fw-bold text-muted set-number-label">#@(i + 1)</span>
+                        </div>
+                        <div class="col-4">
+                            <div class="input-group input-group-sm">
+                                <input type="number" step="any" name="weights" class="form-control weight-input" value="@set.Weight" required />
+                                <span class="input-group-text">kg</span>
+                            </div>
+                        </div>
+                        <div class="col-3">
+                            <div class="input-group input-group-sm">
+                                <input type="number" name="reps" class="form-control reps-input" value="@set.Reps" required />
+                                <span class="input-group-text">reps</span>
+                            </div>
+                        </div>
+                        <div class="col-3 text-end">
+                            <div class="form-check form-check-inline m-0 pt-1">
+                                <input class="form-check-input drop-checkbox-hidden" type="hidden" name="isDropSets" value="@(set.IsDropSet ? "true" : "false")" />
+                                <input class="form-check-input drop-checkbox" type="checkbox" @(set.IsDropSet ? "checked" : "") onchange="toggleDropSet(this)">
+                                <label class="form-check-label small text-danger">Drop</label>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold text-secondary">Catatan Evaluasi</label>
+            <input type="text" name="notes" class="form-control rounded-3" value="@Model.GeneralNotes" />
+        </div>
+
+        <button type="submit" class="btn btn-success w-100 rounded-3 py-2 fw-bold mb-2">Simpan Perubahan</button>
+    </form>
+</div>
+
+<script>// Script duplikasi set otomatis (sama seperti create)
+    document.getElementById('add-set-btn').addEventListener('click', function () {
+        const container = document.getElementById('sets-container');
+        const rows = container.getElementsByClassName('set-row');
+        const nextIndex = rows.length + 1;
+
+        let lastWeight = "", lastReps = "";
+        if(rows.length > 0) {
+            const lastRow = rows[rows.length - 1];
+            lastWeight = lastRow.querySelector('.weight-input').value;
+            lastReps = lastRow.querySelector('.reps-input').value;
+        }
+
+        const newRow = document.createElement('div');
+        newRow.className = 'row g-2 align-items-center set-row mb-2';
+        newRow.innerHTML = `
+            <div class="col-2 text-center"><span class="fw-bold text-muted">#${nextIndex}</span></div>
+            <div class="col-4">
+                <div class="input-group input-group-sm">
+                    <input type="number" step="any" name="weights" class="form-control weight-input" value="${lastWeight}" required />
+                    <span class="input-group-text">kg</span>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="input-group input-group-sm">
+                    <input type="number" name="reps" class="form-control reps-input" value="${lastReps}" required />
+                    <span class="input-group-text">reps</span>
+                </div>
+            </div>
+            <div class="col-3 text-end">
+                <div class="form-check form-check-inline m-0 pt-1">
+                    <input class="form-check-input drop-checkbox-hidden" type="hidden" name="isDropSets" value="false" />
+                    <input class="form-check-input drop-checkbox" type="checkbox" onchange="toggleDropSet(this)">
+                    <label class="form-check-label small text-danger">Drop</label>
+                </div>
+            </div>
+        `;
+        container.appendChild(newRow);
+    });
+
+    function toggleDropSet(checkbox) {
+        checkbox.previousElementSibling.value = checkbox.checked ? "true" : "false";
+    }</script>

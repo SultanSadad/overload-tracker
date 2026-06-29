@@ -1,0 +1,116 @@
+﻿@{
+    ViewData["Title"] = "Log Workout";
+    var exercises = ViewBag.Exercises as List<Exercise> ?? new();
+}
+
+<div class="container mt-4" style="max-width: 600px;">
+    <div class="mb-4">
+        <a asp-action="Index" class="text-decoration-none text-muted" style="font-size: 0.9rem;">← Kembali ke Riwayat</a>
+        <h2 class="fw-bold text-dark mt-2">New Workout Entry</h2>
+    </div>
+
+    <form asp-action="Create" method="post" class="needs-validation">
+        <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary">Tanggal Latihan</label>
+            <input type="date" name="date" class="form-control rounded-3" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold text-secondary">Variasi Latihan / Gerakan</label>
+            <select name="exerciseId" class="form-select rounded-3" required>
+                <option value="">-- Pilih Gerakan Gym --</option>
+                @foreach (var ex in exercises)
+                {
+                    <option value="@ex.Id">@ex.MuscleGroup?.Name.ToUpper() - @ex.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold text-secondary d-flex justify-content-between align-items-center">
+                <span>Detail Set Angkatan</span>
+                <button type="button" id="add-set-btn" class="btn btn-outline-primary btn-sm rounded-pill px-3">+ Tambah Set</button>
+            </label>
+
+            <div id="sets-container">
+                <div class="row g-2 align-items-center set-row mb-2">
+                    <div class="col-2 text-center">
+                        <span class="fw-bold text-muted set-number-label">#1</span>
+                    </div>
+                    <div class="col-4">
+                        <div class="input-group input-group-sm">
+                            <input type="number" step="any" name="weights" class="form-control weight-input" placeholder="Beban" required />
+                            <span class="input-group-text">kg</span>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="input-group input-group-sm">
+                            <input type="number" name="reps" class="form-control reps-input" placeholder="Reps" required />
+                            <span class="input-group-text">reps</span>
+                        </div>
+                    </div>
+                    <div class="col-3 text-end">
+                        <div class="form-check form-check-inline m-0 pt-1">
+                            <input class="form-check-input drop-checkbox-hidden" type="hidden" name="isDropSets" value="false" />
+                            <input class="form-check-input drop-checkbox" type="checkbox" onchange="toggleDropSet(this)">
+                            <label class="form-check-label small text-danger">Drop</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold text-secondary">Catatan Evaluasi (Optional)</label>
+            <input type="text" name="notes" class="form-control rounded-3" placeholder="Contoh: Set terakhir hampir failure" />
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100 rounded-3 py-2 fw-bold">Simpan Log Latihan</button>
+    </form>
+</div>
+
+<script>document.getElementById('add-set-btn').addEventListener('click', function () {
+        const container = document.getElementById('sets-container');
+        const rows = container.getElementsByClassName('set-row');
+        const nextIndex = rows.length + 1;
+
+        // Ambil nilai dari baris terakhir untuk diduplikasi (Smart Set Input)
+        const lastRow = rows[rows.length - 1];
+        const lastWeight = lastRow.querySelector('.weight-input').value;
+        const lastReps = lastRow.querySelector('.reps-input').value;
+
+        // Buat elemen baris set baru
+        const newRow = document.createElement('div');
+        newRow.className = 'row g-2 align-items-center set-row mb-2';
+        newRow.innerHTML = `
+            <div class="col-2 text-center">
+                <span class="fw-bold text-muted set-number-label">#${nextIndex}</span>
+            </div>
+            <div class="col-4">
+                <div class="input-group input-group-sm">
+                    <input type="number" step="any" name="weights" class="form-control weight-input" placeholder="Beban" value="${lastWeight}" required />
+                    <span class="input-group-text">kg</span>
+                </div>
+            </div>
+            <div class="col-3">
+                <div class="input-group input-group-sm">
+                    <input type="number" name="reps" class="form-control reps-input" placeholder="Reps" value="${lastReps}" required />
+                    <span class="input-group-text">reps</span>
+                </div>
+            </div>
+            <div class="col-3 text-end">
+                <div class="form-check form-check-inline m-0 pt-1">
+                    <input class="form-check-input drop-checkbox-hidden" type="hidden" name="isDropSets" value="false" />
+                    <input class="form-check-input drop-checkbox" type="checkbox" onchange="toggleDropSet(this)">
+                    <label class="form-check-label small text-danger">Drop</label>
+                </div>
+            </div>
+        `;
+        container.appendChild(newRow);
+    });
+
+    // Fungsi pembantu untuk mengelola nilai boolean checkbox di ASP.NET Core POST
+    function toggleDropSet(checkbox) {
+        const hiddenInput = checkbox.previousElementSibling;
+        hiddenInput.value = checkbox.checked ? "true" : "false";
+    }</script>

@@ -1,0 +1,212 @@
+﻿@model RepLog.Models.DailySummaryViewModel
+@{
+    ViewData["Title"] = "Daily Log Entry";
+    // Menggunakan dynamic casting agar Razor Engine tidak protes urusan namespace saat compile-time
+    var exercises = ViewBag.Exercises as IEnumerable<dynamic> ?? new List<dynamic>();
+}
+
+<div class="container-fluid p-0" style="max-width: 1100px; margin: 0 auto; padding-bottom: 50px;">
+    <div class="mb-4">
+        <a asp-action="Calendar" class="text-decoration-none text-muted small">← Kembali ke Kalender</a>
+        <h2 class="fw-bold text-dark m-0 mt-2">Log Aktivitas Harian</h2>
+        <span class="badge font-monospace mt-1" style="background-color: #FFFFFF; color: var(--primary-color); border: 1px solid rgba(0,0,0,0.1);">🗓️ @Model.Date.ToString("dd MMMM yyyy")</span>
+    </div>
+
+    <div class="row g-4">
+
+        <div class="col-lg-5">
+            <div class="custom-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0">🍳 Pencatatan Makanan</h5>
+                    <span class="badge font-monospace text-success border bg-light" style="font-size: 0.9rem;">@Model.TotalCalories kcal</span>
+                </div>
+
+                <form asp-action="AddFoodFromDetail" method="post" class="p-3 rounded-3 mb-4 border" style="background-color: var(--card-soft-bg);">
+                    <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                    <div class="mb-2">
+                        <input type="text" name="foodName" class="form-control form-control-sm rounded-3 border-0 px-3 py-2 shadow-sm" placeholder="Nama Makanan (Contoh: Dada Ayam)" required />
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <input type="number" name="calories" class="form-control form-control-sm rounded-3 border-0 px-3 py-2 shadow-sm" placeholder="Kalori (kcal)" required />
+                        </div>
+                        <div class="col-6">
+                            <input type="number" step="any" name="protein" class="form-control form-control-sm rounded-3 border-0 px-3 py-2 shadow-sm" placeholder="Protein (g)" required />
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <select name="mealTime" class="form-select form-select-sm rounded-3 shadow-sm border-0 w-50" style="height: 35px;">
+                            <option value="Breakfast">Sarapan</option>
+                            <option value="Lunch">Makan Siang</option>
+                            <option value="Dinner">Makan Malam</option>
+                            <option value="Snack">Camilan</option>
+                        </select>
+                        <button type="submit" class="btn btn-primary-custom btn-sm px-4 py-2">+ Simpan Makan</button>
+                    </div>
+                </form>
+
+                <h6 class="fw-bold text-secondary mb-2" style="font-size: 0.8rem; letter-spacing: 0.5px;">DAFTAR MAKANAN TERJURNAL</h6>
+                @if (!Model.FoodLogs.Any())
+                {
+                    <p class="text-muted small py-4 text-center bg-light rounded-3 border">Belum ada makanan dicatat harian.</p>
+                }
+                else
+                {
+            <div class="list-group list-group-flush rounded-3 border overflow-hidden shadow-sm">
+                @foreach (var food in Model.FoodLogs)
+                {
+                    <div class="list-group-item d-flex justify-content-between align-items-center p-3">
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-secondary me-2" style="font-size: 0.65rem;">@food.MealTime</span>
+                            <strong class="text-dark">@food.FoodName</strong>
+                            <span class="text-muted font-monospace small ms-3">(@food.Calories kcal | @food.Protein g P)</span>
+                        </div>
+
+                        <div>
+                            <form asp-action="DeleteFoodFromDetail" method="post" onsubmit="return confirm('Hapus log makanan ini?');" class="d-inline m-0">
+                                <input type="hidden" name="id" value="@food.Id" />
+                                <input type="hidden" name="returnDate" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                                <button type="submit" class="btn btn-link text-danger p-0 text-decoration-none small" style="font-size: 0.85rem;">🗑️</button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-7">
+            <div class="custom-card">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0">💪 Jurnal Latihan Beban</h5>
+                    <span class="badge font-monospace" style="background-color: rgba(216, 109, 78, 0.1); color: var(--primary-color);">@Model.WorkoutLogs.Count Gerakan</span>
+                </div>
+
+                <form asp-action="AddWorkoutFromDetail" method="post" class="p-3 rounded-3 mb-4 border" style="background-color: var(--card-soft-bg);">
+                    <input type="hidden" name="date" value="@Model.Date.ToString("yyyy-MM-dd")" />
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-5">
+                            <select name="workoutType" class="form-select form-select-sm border-0 shadow-sm rounded-3 fw-bold" style="height: 38px; color: var(--primary-color);" required>
+                                <option value="Push Day">💪 Push Day (Chest/Shoulder/Tricep)</option>
+                                <option value="Pull Day"> Pull Day (Back/Bicep)</option>
+                                <option value="Leg Day">🦵 Leg Day (Kaki/Core)</option>
+                                <option value="Full Body">🏋️ Full Body / Cardio</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-7">
+                            <select name="exerciseId" class="form-select form-select-sm border-0 shadow-sm rounded-3" style="height: 38px;" required>
+                                <option value="">-- Pilih Gerakan Angkatan Beban --</option>
+                                @foreach (var ex in exercises)
+                                {
+                                    <option value="@ex.Id">@ex.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="setsContainer" class="my-3">
+                        <div class="row g-2 align-items-center set-row mb-2">
+                            <div class="col-2 text-muted fw-bold small text-center font-monospace">SET 1</div>
+                            <div class="col-4">
+                                <input type="number" step="any" name="weight" class="form-control form-control-sm border-0 px-3 shadow-sm rounded-3" placeholder="Beban (kg)" required />
+                            </div>
+                            <div class="col-4">
+                                <input type="number" name="reps" class="form-control form-control-sm border-0 px-3 shadow-sm rounded-3" placeholder="Repetisi" required />
+                            </div>
+                            <div class="col-2 text-center">
+                                <div class="form-check form-check-inline m-0">
+                                    <input type="checkbox" name="isDropSet" value="true" class="form-check-input" />
+                                    <label class="form-check-label small text-muted">Drop</label>
+                                    <input type="hidden" name="isDropSet" value="false" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-bold" onclick="addNewSetRow()">+ Tambah Set</button>
+                        <button type="submit" class="btn btn-primary-custom btn-sm px-4 py-2">Simpan Latihan</button>
+                    </div>
+                </form>
+
+                <h6 class="fw-bold text-secondary mb-2" style="font-size: 0.8rem; letter-spacing: 0.5px;">GERAKAN LATIHAN YANG DICATAT</h6>
+                @if (!Model.IsGymDay)
+                {
+                    <p class="text-muted small py-4 text-center bg-light rounded-3 border font-monospace">🛋️ Hari ini digunakan untuk istirahat/pemulihan otot.</p>
+                }
+                else
+                {
+            <div class="d-flex flex-column gap-2">
+                @foreach (var log in Model.WorkoutLogs)
+                {
+                    var typeBadgeColor = log.WorkoutType.Contains("Pull") ? "bg-primary" : log.WorkoutType.Contains("Leg") ? "bg-success" : "bg-warning";
+
+                    <div class="p-3 rounded-3 border bg-white shadow-sm mb-2">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex align-items-center">
+                                <span class="badge @typeBadgeColor me-2" style="font-size: 0.7rem;">@log.WorkoutType</span>
+                                <h6 class="fw-bold m-0 text-dark">@log.Exercise?.Name</h6>
+                            </div>
+
+                            <div class="d-flex gap-2 align-items-center">
+                                <a asp-action="Edit" asp-route-id="@log.Id" class="text-secondary text-decoration-none" style="font-size: 0.85rem;" title="Edit Sets">✏️</a>
+
+                                <form asp-action="DeleteWorkoutFromDetail" method="post" onsubmit="return confirm('Hapus gerakan latihan ini beserta seluruh set-nya?');" class="m-0">
+                                    <input type="hidden" name="id" value="@log.Id" />
+                                    <input type="hidden" name="returnDate" value="@Model.Date.ToString("yyyy-MM-dd")" />
+                                    <button type="submit" class="btn btn-link text-danger p-0 text-decoration-none" style="font-size: 0.85rem; line-height: 1;">🗑️</button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="ps-2 border-start font-monospace text-secondary small" style="border-width: 3px !important; border-color: var(--primary-color) !important;">
+                            @foreach (var set in log.Sets.OrderBy(s => s.SetNumber))
+                            {
+                                <div class="mb-1">
+                                    <span class="fw-bold">Set @set.SetNumber:</span> @set.Weight kg × @set.Reps reps
+                                    @if (set.IsDropSet)
+                                    {
+                                        <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill ms-1" style="font-size: 0.6rem;">Drop</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <script>let setCounter = 1;
+        function addNewSetRow() {
+            setCounter++;
+            const container = document.getElementById('setsContainer');
+            const newRow = document.createElement('div');
+            newRow.className = 'row g-2 align-items-center set-row mb-2';
+            newRow.innerHTML = `
+                    <div class="col-2 text-muted fw-bold small text-center font-monospace">SET ${setCounter}</div>
+                    <div class="col-4">
+                        <input type="number" step="any" name="weight" class="form-control form-control-sm border-0 px-3 shadow-sm rounded-3" placeholder="Beban (kg)" required />
+                    </div>
+                    <div class="col-4">
+                        <input type="number" name="reps" class="form-control form-control-sm border-0 px-3 shadow-sm rounded-3" placeholder="Repetisi" required />
+                    </div>
+                    <div class="col-2 text-center">
+                        <div class="form-check form-check-inline m-0">
+                            <input type="checkbox" name="isDropSet" value="true" class="form-check-input" />
+                            <label class="form-check-label small text-muted">Drop</label>
+                            <input type="hidden" name="isDropSet" value="false" />
+                        </div>
+                    </div>
+                `;
+            container.appendChild(newRow);
+        }</script>
+}

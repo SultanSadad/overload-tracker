@@ -1,0 +1,211 @@
+﻿@model List<RepLog.Models.DailySummaryViewModel>
+
+@{
+    ViewData["Title"] = "Dashboard";
+    int weeklySets = ViewBag.WeeklySets ?? 0;
+    int monthlySets = ViewBag.MonthlySets ?? 0;
+    int caloriesEaten = ViewBag.CaloriesEaten ?? 0;
+    var exercises = ViewBag.Exercises as IEnumerable<dynamic> ?? new List<dynamic>();
+    double proteinEaten = ViewBag.ProteinEaten ?? 0;
+
+    int calorieTarget = 2500;
+    double percent = ((double)caloriesEaten / calorieTarget) * 100;
+    if (percent > 100) percent = 100;
+}
+
+<div class="container-fluid p-0">
+    <!-- TOP ROW AREA -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="fw-bold m-0 text-dark">Welcome Back, Sultan Dashboard</h2>
+            <p class="text-muted m-0">Pantau progres progressive overload dan nutrisimu di sini.</p>
+        </div>
+        <a asp-action="Calendar" class="btn btn-primary-custom px-4 py-2">🗓️ Buka Kalender Latihan</a>
+    </div>
+
+    <!-- MAIN TWO-COLUMN DESKTOP GRID -->
+    <div class="row g-4">
+
+        <!-- LEFT COLUMN: GRAPHS & MAIN TRACKERS -->
+        <div class="col-lg-8">
+            <!-- Calorie Tracker Component -->
+            <div class="custom-card card-soft mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold m-0">🎯 Calorie & Nutrition Progress</h5>
+                    <span class="badge bg-white text-dark font-monospace border">Daily Limit: @calorieTarget kcal</span>
+                </div>
+                <div class="row align-items-center my-3">
+                    <div class="col-9">
+                        <div class="progress rounded-pill shadow-sm" style="height: 14px; background-color: rgba(0,0,0,0.05);">
+                            <div class="progress-bar rounded-pill" role="progressbar" style="width: @percent%; background-color: var(--primary-color);"></div>
+                        </div>
+                    </div>
+                    <div class="col-3 text-end">
+                        <h4 class="fw-bold font-monospace m-0" style="color: var(--primary-color);">@caloriesEaten <span class="fs-6 text-muted">kcal</span></h4>
+                    </div>
+                </div>
+                <div class="d-flex gap-4 font-monospace mt-2">
+                    <div>Sisa Kuota: <strong class="fs-6 text-dark">@(calorieTarget - caloriesEaten) kcal</strong></div>
+                    <div class="text-muted">|</div>
+                    <div>Protein Terpenuhi: <strong class="fs-6" style="color: var(--primary-color);">@proteinEaten g</strong></div>
+                </div>
+            </div>
+
+            <!-- Chart Core Area (Fix typo <<div) -->
+            <div class="custom-card">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h5 class="fw-bold m-0" style="font-size: 1.1rem;">📈 Performance Progress</h5>
+                        <small class="text-muted">Lacak tren beban & volume latihanmu</small>
+                    </div>
+
+                    <div style="min-width: 220px;">
+                        <select id="exerciseSelector" class="form-select form-select-sm border shadow-sm fw-bold rounded-3 px-3 py-2" style="background-color: #FFFFFF; color: var(--primary-color); font-size: 0.9rem; cursor: pointer;">
+                            <option value="">-- Pilih Latihan --</option>
+                            @foreach (var ex in exercises)
+                            {
+                                <option value="@ex.Id">@ex.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Wadah Kanvas Grafik -->
+                <div style="height: 320px; position: relative; width: 100%;">
+                    <canvas id="progressChart"></canvas>
+                </div>
+
+                <div class="mt-3 d-flex justify-content-center gap-4 small font-monospace border-top pt-3">
+                    <span style="color: #D86D4E;">● Beban Tertinggi Sesi Latihan (Kg)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: SUMMARY STATS & ACTION FORMS -->
+        <div class="col-lg-4">
+            <!-- Smart Muscle Recommendation Banner -->
+            <div class="custom-card card-highlight mb-4">
+                <span class="fw-bold d-block text-white-50 font-monospace small" style="text-transform: uppercase; letter-spacing: 1px;">Suggested Target</span>
+                <h4 class="fw-bold m-0 mt-1">💪 @ViewBag.SmartRecommendation</h4>
+                <p class="m-0 mt-2 text-white-50 small">@ViewBag.RecommendationReason</p>
+            </div>
+
+            <!-- Double Training Volume Mini-Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-6">
+                    <div class="custom-card m-0 text-center py-4 shadow-sm">
+                        <span class="text-muted d-block small fw-bold text-uppercase" style="font-size: 0.7rem;">Minggu Ini</span>
+                        <h2 class="fw-bold m-0 mt-2 text-dark font-monospace">@weeklySets</h2>
+                        <small class="text-muted">Total Sets</small>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="custom-card m-0 text-center py-4 shadow-sm">
+                        <span class="text-muted d-block small fw-bold text-uppercase" style="font-size: 0.7rem;">Bulan Ini</span>
+                        <h2 class="fw-bold m-0 mt-2 font-monospace" style="color: var(--primary-color);">@monthlySets</h2>
+                        <small class="text-muted">Total Sets</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+@section Scripts {
+    <!-- Load Chart.js khusus di dalam section script agar render aman -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>document.getElementById('nav-today').classList.add('active');
+
+        let myChart;
+        const ctx = document.getElementById('progressChart').getContext('2d');
+
+        // 1. Setup Chart.js (Fokus Menampilkan Kilogram Beban Maksimal)
+        myChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [], // Mengisi Hari Sesi Latihan
+                datasets: [{
+                    label: 'Beban Maksimal (Kg)',
+                    data: [], // Mengisi Nilai Kiloan (Max Weight)
+                    borderColor: '#D86D4E', // Terracotta
+                    backgroundColor: 'rgba(216, 109, 78, 0.04)',
+                    borderWidth: 4,
+                    tension: 0.38,
+                    fill: true,
+                    pointBackgroundColor: '#D86D4E',
+                    pointBorderColor: '#FFFFFF',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    // Menampilkan tooltip dengan akhiran "Kg" saat titik grafik di-hover
+                    tooltip: {
+                        callbacks: {
+                            label: function (context) {
+                                return `Beban: ${context.parsed.y} Kg`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: false,
+                        grid: { color: 'rgba(0, 0, 0, 0.03)' },
+                        ticks: {
+                            font: { family: 'monospace' },
+                            // Menambahkan sandangan "Kg" di baris angka vertikal sebelah kiri
+                            callback: function (value) { return value + ' Kg'; }
+                        }
+                    },
+                    x: {
+                        grid: { display: false },
+                        ticks: { font: { weight: 'bold' } }
+                    }
+                }
+            }
+        });
+
+        // 2. Fungsi Fetching Engine Data Progressive Overload Berbasis Kiloan
+        function fetchProgressLog(exerciseId) {
+            if (!exerciseId) return;
+
+            fetch(`/Workout/GetChartData?exerciseId=${exerciseId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        myChart.data.labels = data.map(d => d.date);
+                        // 🔥 UBAH DI SINI: Memanggil properti maxWeight (kiloan tertinggi), bukan volume lagi 🔥
+                        myChart.data.datasets[0].data = data.map(d => d.maxWeight);
+                        myChart.update();
+                    } else {
+                        myChart.data.labels = ['No Data'];
+                        myChart.data.datasets[0].data = [0];
+                        myChart.update();
+                    }
+                })
+                .catch(err => console.error("Gagal menarik data dari server:", err));
+        }
+
+        // 3. Event Listener Trigger Ganti Dropdown
+        const selector = document.getElementById('exerciseSelector');
+        selector.addEventListener('change', function () {
+            fetchProgressLog(this.value);
+        });
+
+        // 4. Auto-select item pertama saat dashboard pertama dibuka
+        window.addEventListener('DOMContentLoaded', () => {
+            if (selector.options.length > 1) {
+                const autoValue = selector.options[1].value;
+                selector.value = autoValue;
+                fetchProgressLog(autoValue);
+            }
+        });</script>
+}
